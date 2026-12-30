@@ -1,0 +1,129 @@
+/*  HLRC_rack_table.txt
+
+    Magma script for the paper "Cyclic Codes with Hierarchical Locality via
+    Generalized Weighted Subgroup-Coset Embeddings".
+    Binary cyclic codes of length 63 with defining sets T0 u C9 and T0 u C27:
+    parameters, local codes, rack-repairable patterns in one rack and the
+    repair equations (Tables 2 and 3).
+
+    Usage: change to the directory that contains this file and type
+        load "HLRC_rack_table.txt";
+    The results are printed and also written to HLRC_rack_table_results.txt
+    in the same directory.  Tested with Magma V2.16.
+*/
+
+RESFILE := "HLRC_rack_table_results.txt";
+Write(RESFILE, "HLRC_rack_table results" : Overwrite := true);
+Out := procedure(s)
+    printf "%o\n", s;
+    Write(RESFILE, s);
+end procedure;
+
+F2 := GF(2);
+P<x> := PolynomialRing(F2);
+K<a> := ext< F2 | x^6 + x + 1 >;   // a = alpha, root of x^6+x+1
+PK<y> := PolynomialRing(K);
+n := 63;
+
+// 2-cyclotomic coset of s modulo m
+CycCoset := function(s, m)
+    C := {};
+    j := s mod m;
+    while not (j in C) do
+        Include(~C, j);
+        j := (2*j) mod m;
+    end while;
+    return C;
+end function;
+
+// generator polynomial prod_{t in T}(x - a^t) over GF(2)
+GenPoly := function(T)
+    g := &*[ y - a^t : t in T ];
+    return P ! [ F2 ! c : c in Coefficients(g) ];
+end function;
+
+T0  := {7*i : i in [0..8]} join CycCoset(1, n) join CycCoset(3, n);
+T9  := T0 join CycCoset(9, n);
+T27 := T0 join CycCoset(27, n);
+
+// rack S_{0,2} = {0,3,...,60}; Magma coordinates are 1-based
+Rack    := [3*t : t in [0..20]];
+RackPos := {r + 1 : r in Rack};
+Others  := {1..n} diff RackPos;
+
+// dual word with 0-based support S
+DualWord := function(S)
+    return Vector(F2, [ ((i-1) in S) select 1 else 0 : i in [1..n] ]);
+end function;
+
+FullCounts := true;     // set to false to skip the counts for e = 1,...,8 (this part takes a few minutes)
+
+AnalyseCode := procedure(label, T)
+    g := GenPoly(T);
+    C := CyclicCode(n, g);
+    Out(Sprintf("\n==================== %o ====================", label));
+    Out(Sprintf("|T| = %o", #T));
+    Out(Sprintf("g(x) = %o", g));
+    Out(Sprintf("[n,k,d] = [%o,%o,%o]", Length(C), Dimension(C), MinimumDistance(C)));
+
+    full := [ z : z in [0..20] | forall{ l : l in [0..2] | (z + 21*l) in T } ];
+    Out(Sprintf("Z_2^* (residues mod 21 whose class lies in T) = %o", full));
+
+    // first-level group S_{0,1} = {0,9,...,54} and rack code (puncture of C to the rack)
+    G1 := PunctureCode(C, {1..n} diff {9*t + 1 : t in [0..6]});
+    Out(Sprintf("first-level local code: [%o,%o,%o]", Length(G1), Dimension(G1), MinimumDistance(G1)));
+    R := PunctureCode(C, Others);
+    kR := Dimension(R);
+    Out(Sprintf("rack code: [%o,%o,%o]", Length(R), kR, MinimumDistance(R)));
+
+    // pairs inside the rack that the rack code alone can repair:
+    // E is repairable  <=>  no nonzero rack codeword is supported in E
+    //                  <=>  the columns of a parity-check matrix of the rack code indexed by E are independent
+    HR  := ParityCheckMatrix(R);
+    HRt := Transpose(HR);               // row j of HRt is column j of HR
+    pairs := 0;
+    for E in Subsets({1..21}, 2) do
+        if Rank(Matrix([ HRt[j] : j in E ])) eq 2 then pairs +:= 1; end if;
+    end for;
+    Out(Sprintf("pairs repaired within the rack: %o of %o", pairs, Binomial(21, 2)));
+
+    // eight-element erasure sets in the rack for which the global parity-check columns have rank < 8
+    H  := ParityCheckMatrix(C);
+    Ht := Transpose(H);                 // row j of Ht is column j of H
+    bad := 0;
+    for E in Subsets(RackPos, 8) do
+        if Rank(Matrix([ Ht[j] : j in E ])) lt 8 then bad +:= 1; end if;
+    end for;
+    Out("eight-erasure patterns in one rack that defeat");
+    Out(Sprintf("  global repair: %o of %o", bad, Binomial(21, 8)));
+
+    // number of erasure patterns of size e in one rack: rack-repairable / globally repairable
+    if FullCounts then
+    Out("e : patterns, rack-repairable, globally repairable");
+    for e in [1..8] do
+        rok := 0; gok := 0;
+        for E in Subsets(RackPos, e) do
+            Eloc := [ Index(Rack, p - 1) : p in E ];
+            if Rank(Matrix([ HRt[j] : j in Eloc ])) eq e then rok +:= 1; end if;
+            if Rank(Matrix([ Ht[j] : j in E ])) eq e then gok +:= 1; end if;
+        end for;
+        Out(Sprintf("%o : %o, %o, %o", e, Binomial(21, e), rok, gok));
+    end for;
+    end if;
+end procedure;
+
+AnalyseCode("T u C9",  T9);
+AnalyseCode("T u C27", T27);
+
+// repair equations for the lost symbols 0 and 9 (0-based coordinates)
+C9  := CyclicCode(n, GenPoly(T9));
+C27 := CyclicCode(n, GenPoly(T27));
+Out("\nRepair equations (a dual word with support S gives sum_{i in S} c_i = 0):");
+Out(Sprintf("group check {0,9,18,27,36,45,54} in Dual(C9), Dual(C27): %o, %o",
+       DualWord({0,9,18,27,36,45,54}) in Dual(C9), DualWord({0,9,18,27,36,45,54}) in Dual(C27)));
+Out(Sprintf("C27: c9 = c3+c12+c24+c30+c33+c45+c51+c54 : %o",
+       DualWord({9,3,12,24,30,33,45,51,54}) in Dual(C27)));
+S := {0,6,12,15,24,27,30,36,39,42,45,13,20,34,41,55,62};
+Out(Sprintf("C9 : cross-rack equation for c0 : %o",
+       DualWord(S) in Dual(C9)));
+printf "\nResults written to %o\n", RESFILE;

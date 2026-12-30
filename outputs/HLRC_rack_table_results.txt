@@ -1,0 +1,46 @@
+HLRC_rack_table results
+
+==================== T u C9 ====================
+|T| = 24
+g(x) = x^24 + x^23 + x^22 + x^20 + x^15 + x^14 + x^9 + x^4 + x^2 + 1
+[n,k,d] = [63,39,8]
+Z_2^* (residues mod 21 whose class lies in T) = [ 0, 7, 14 ]
+first-level local code: [7,6,2]
+rack code: [21,18,2]
+pairs repaired within the rack: 147 of 210
+eight-erasure patterns in one rack that defeat
+  global repair: 21 of 203490
+e : patterns, rack-repairable, globally repairable
+1 : 21, 21, 21
+2 : 210, 147, 210
+3 : 1330, 343, 1330
+4 : 5985, 0, 5985
+5 : 20349, 0, 20349
+6 : 54264, 0, 54264
+7 : 116280, 0, 116280
+8 : 203490, 0, 203469
+
+==================== T u C27 ====================
+|T| = 24
+g(x) = x^24 + x^21 + x^19 + x^18 + x^16 + x^15 + x^12 + x^7 + x + 1
+[n,k,d] = [63,39,8]
+Z_2^* (residues mod 21 whose class lies in T) = [ 0, 3, 6, 7, 12, 14 ]
+first-level local code: [7,6,2]
+rack code: [21,15,4]
+pairs repaired within the rack: 210 of 210
+eight-erasure patterns in one rack that defeat
+  global repair: 210 of 203490
+e : patterns, rack-repairable, globally repairable
+1 : 21, 21, 21
+2 : 210, 210, 210
+3 : 1330, 1330, 1330
+4 : 5985, 5775, 5985
+5 : 20349, 16779, 20349
+6 : 54264, 26292, 54264
+7 : 116280, 0, 116280
+8 : 203490, 0, 203280
+
+Repair equations (a dual word with support S gives sum_{i in S} c_i = 0):
+group check {0,9,18,27,36,45,54} in Dual(C9), Dual(C27): true, true
+C27: c9 = c3+c12+c24+c30+c33+c45+c51+c54 : true
+C9 : cross-rack equation for c0 : true
